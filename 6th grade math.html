@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>6th Grade AI Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg:#f5f7fa; --card:#fff; --text:#333; --accent:#4caf50; --accent-hover:#45a049;
+    --red:#f44336; --blue:#2196f3; --sidebar:#2c3e50; --sidebar-text:#ecf0f1;
+}
+body{margin:0;font-family:'Roboto',sans-serif;background:var(--bg);color:var(--text);}
+.dark{--bg:#121212;--card:#1e1e1e;--text:#f5f5f5;--sidebar:#1b1b1b;}
+header{background:var(--accent);color:#fff;padding:15px;text-align:center;font-size:24px;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.2);}
+.container{display:flex;min-height:90vh;}
+.sidebar{background:var(--sidebar);width:220px;padding:20px;color:var(--sidebar-text);flex-shrink:0;}
+.sidebar h2{margin-top:0;}
+.sidebar button{display:block;width:100%;padding:12px;margin:8px 0;border:none;border-radius:8px;background:var(--blue);color:#fff;font-size:16px;cursor:pointer;transition:.2s;}
+.sidebar button:hover{opacity:.9;}
+.main{flex:1;padding:20px;}
+.card{background:var(--card);padding:25px;margin-bottom:20px;border-radius:20px;box-shadow:0 10px 25px rgba(0,0,0,.1);}
+button{padding:10px 18px;margin:5px;border:none;border-radius:12px;cursor:pointer;transition:.2s;font-size:16px;}
+button:hover{opacity:.9;}
+#resetBtn{background:var(--red);color:#fff;}
+input,textarea{width:95%;padding:10px;font-size:16px;margin:8px 0;border-radius:8px;border:1px solid #ccc;outline:none;}
+input:focus,textarea:focus{border-color:var(--accent);}
+.hint{color:var(--blue);font-weight:500;}
+.steps{color:var(--accent);font-weight:500;}
+.grade{font-size:28px;font-weight:bold;margin-top:10px;}
+.hidden{display:none;}
+@media(max-width:768px){.container{flex-direction:column;}.sidebar{width:100%;}}
+</style>
+</head>
+<body>
+
+<header>6th Grade AI Tutor</header>
+<div style="text-align:center;padding:10px;"><button onclick="toggleDark()">🌙 Dark Mode</button></div>
+
+<div class="container">
+<div class="sidebar">
+<h2>Subjects</h2>
+<button onclick="setSubject('math')">Math</button>
+<button onclick="setSubject('english')">English</button>
+<button onclick="setSubject('science')">Science</button>
+<button onclick="setSubject('history')">History</button>
+<button onclick="setSubject('geography')">Geography</button>
+</div>
+
+<div class="main">
+
+<!-- Practice Card -->
+<div class="card hidden" id="practice">
+<h2 id="topicTitle"></h2>
+<p id="question"></p>
+<input id="answer" placeholder="Answer"><br>
+<div>
+<button onclick="hint()">Hint</button>
+<button onclick="steps()">Steps</button>
+<button onclick="check()">Check</button>
+<button onclick="newQ()">Next</button>
+<button onclick="resetGrades()" id="resetBtn">Reset Grades</button>
+</div>
+<p class="hint" id="hint"></p>
+<p class="steps" id="steps"></p>
+<hr>
+<p>✔ Correct: <span id="correct">0</span> | ❌ Wrong: <span id="wrong">0</span></p>
+<p>Score: <span id="percent">0</span>%</p>
+<p class="grade">Grade: <span id="grade">F</span></p>
+<p>A = 90–100 | B = 80–89 | C = 70–79 | D = 60–69 | F &lt; 60</p>
+</div>
+
+<!-- AI Question Card -->
+<div class="card hidden" id="aiBox">
+<h2>Ask a Question 🤖</h2>
+<textarea id="aiQuestion" placeholder="Type any question here..."></textarea><br>
+<button onclick="askAI()">Ask AI</button>
+<p id="aiAnswer"></p>
+</div>
+
+</div>
+</div>
+
+<script>
+// State
+let subject="", ans, hTxt, sTxt;
+let correct=+localStorage.correct||0;
+let wrong=+localStorage.wrong||0;
+
+// Dark mode toggle
+function toggleDark(){document.body.classList.toggle("dark");}
+
+// Set subject
+function setSubject(sub){
+subject=sub;
+document.getElementById("practice").classList.add("hidden");
+document.getElementById("aiBox").classList.add("hidden");
+if(sub==="math"){document.getElementById("practice").classList.remove("hidden"); newQ(); updateGrade();}
+else{document.getElementById("aiBox").classList.remove("hidden"); document.getElementById("aiAnswer").innerText="Ask a question about "+sub+".";}
+}
+
+// Random helper
+function r(n){return Math.floor(Math.random()*n)+1;}
+
+// Math questions
+function newQ(){
+document.getElementById("answer").value="";
+document.getElementById("hint").innerText="";
+document.getElementById("steps").innerText="";
+document.getElementById("topicTitle").innerText="";
+
+let topic=Math.floor(Math.random()*5);
+if(topic===0){let a=r(100),b=r(100); ans=a+b; setQ("Whole Numbers",`${a} + ${b} = ?`,"Add digits column by column","Step 1: Line up numbers\nStep 2: Add units\nStep 3: Add tens");}
+if(topic===1){ans="3/4"; setQ("Fractions","1/2 + 1/4 = ?","Find common denominator","Step 1: Convert to common denominator\nStep 2: Add numerators\nStep 3: Simplify");}
+if(topic===2){ans=5; setQ("Decimals","3.6 + 1.4 = ?","Align decimal points","Step 1: Line decimals\nStep 2: Add column by column");}
+if(topic===3){let a=-r(10),b=r(10); ans=a+b; setQ("Integers",`${a} + ${b} = ?`,"Use number line","Step 1: Start at first number\nStep 2: Move right for positive, left for negative");}
+if(topic===4){ans=36; setQ("Geometry","Area 9 × 4","Use formula: length × width","Step 1: Multiply length × width");}
+}
+
+// Set question
+function setQ(t,q,h,s){document.getElementById("topicTitle").innerText=t;document.getElementById("question").innerText=q;hTxt=h;sTxt=s;}
+
+// Check answer
+function check(){let userAns=document.getElementById("answer").value; if(userAns==ans){correct++; document.getElementById("aiAnswer").innerText="✅ Correct!"; newQ();} else {wrong++; document.getElementById("aiAnswer").innerText="❌ Wrong, try hint.";} save(); updateGrade();}
+function hint(){document.getElementById("hint").innerText="Hint: "+hTxt;}
+function steps(){document.getElementById("steps").innerText="Steps: "+sTxt;}
+
+// Update grade
+function updateGrade(){
+let total=correct+wrong; let percent=total?Math.round((correct/total)*100):0;
+let grade="F";
+if(percent>=90) grade="A"; else if(percent>=80) grade="B"; else if(percent>=70) grade="C"; else if(percent>=60) grade="D";
+document.getElementById("correct").innerText=correct;
+document.getElementById("wrong").innerText=wrong;
+document.getElementById("percent").innerText=percent;
+document.getElementById("grade").innerText=grade;
+}
+
+// Save progress
+function save(){localStorage.correct=correct; localStorage.wrong=wrong;}
+
+// Reset grades
+function resetGrades(){
+if(confirm("Are you sure you want to reset all grades?")){
+correct=0; wrong=0; save(); updateGrade();
+document.getElementById("answer").value=""; document.getElementById("hint").innerText="";
+document.getElementById("steps").innerText=""; document.getElementById("aiAnswer").innerText="✅ Grades reset!";
+}
+}
+
+// AI Question
+function askAI(){
+let q=document.getElementById("aiQuestion").value.toLowerCase();
+let answer="Sorry, I don't know. Try asking differently.";
+if(q.includes("math")) answer="For math, select Math and practice. Hints guide you without giving answers.";
+else if(q.includes("english")) answer="Focus on grammar, vocabulary, and reading comprehension.";
+else if(q.includes("science")) answer="Remember basics of physics, chemistry, biology.";
+else if(q.includes("history")) answer="Focus on important events, dates, and figures.";
+else if(q.includes("geography")) answer="Learn countries, capitals, maps, and climates.";
+else if(q.includes("fraction")) answer="Find common denominators before adding fractions.";
+else if(q.includes("percent")) answer="Percent = (part/whole) × 100.";
+else if(q.includes("area")) answer="Use area = length × width.";
+document.getElementById("aiAnswer").innerText=answer;
+}
+
+// Init
+updateGrade();
+</script>
+</body>
+</html>
